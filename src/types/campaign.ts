@@ -1,0 +1,17 @@
+export interface Campaign {
+  id: number;
+  metabase_qid: string;
+  min_start_date: string | null;
+  max_end_date: string | null;
+  org_qids: string[];
+  location_qids: string[];
+  language_qids: string[];
+  skill_wikidata_qids: string[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CampaignListResponse {
+  count: number;
+  results: Campaign[];
+}
