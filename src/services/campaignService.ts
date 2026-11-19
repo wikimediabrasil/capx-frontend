@@ -10,7 +10,7 @@ interface CampaignFilters {
 }
 
 export const campaignService = {
-  async getCampaignById(campaignId: number | string): Promise<Campaign | null> {
+  async getCampaignById(campaignId: string): Promise<Campaign | null> {
     try {
       const response = await axios.get(`/api/campaigns/${campaignId}/`);
       return response.data;

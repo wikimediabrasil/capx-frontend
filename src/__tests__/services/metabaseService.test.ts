@@ -10,6 +10,9 @@ import {
   fetchEventDataByWikimediaURL,
   fetchLocationByOSMId,
   isValidEventURL,
+  fetchMetabaseEntityLabels,
+  fetchMetabaseEntityLabelsBatch,
+  fetchWikidataEntityLabelsBatch,
 } from '@/services/metabaseService';
 import {
   createWikidataBinding,
@@ -621,5 +624,270 @@ describe('MetabaseService - Enhanced Auto-fill', () => {
       const result = await fetchEventDataByURL('https://example.com/not-wikidata');
       expect(result).toBeNull();
     });
+  });
+});
+
+// ============================================================
+// New batch label fetch functions
+// ============================================================
+
+describe('fetchMetabaseEntityLabels', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    (global.fetch as jest.Mock).mockReset();
+  });
+
+  it('returns null for invalid qid', async () => {
+    const result = await fetchMetabaseEntityLabels('invalid', 'en');
+    expect(result).toEqual({ label: null, description: null });
+  });
+
+  it('returns null for empty qid', async () => {
+    const result = await fetchMetabaseEntityLabels('', 'en');
+    expect(result).toEqual({ label: null, description: null });
+  });
+
+  it('fetches label and description from Metabase API', async () => {
+    const mockResponse = {
+      entities: {
+        Q123456: {
+          labels: { en: { value: 'Test Campaign' } },
+          descriptions: { en: { value: 'A test campaign' } },
+        },
+      },
+    };
+    (global.fetch as jest.Mock).mockResolvedValueOnce({
+      ok: true,
+      json: async () => mockResponse,
+    });
+
+    const result = await fetchMetabaseEntityLabels('Q123456', 'en');
+
+    expect(global.fetch).toHaveBeenCalledWith(
+      expect.stringContaining('metabase.wikibase.cloud/w/api.php'),
+      expect.objectContaining({ headers: expect.any(Object) })
+    );
+    expect(result).toEqual({
+      label: 'Test Campaign',
+      description: 'A test campaign',
+    });
+  });
+
+  it('falls back to English when requested language not available', async () => {
+    const mockResponse = {
+      entities: {
+        Q123456: {
+          labels: { en: { value: 'Test Campaign' } },
+          descriptions: { en: { value: 'A test campaign' } },
+        },
+      },
+    };
+    (global.fetch as jest.Mock).mockResolvedValueOnce({
+      ok: true,
+      json: async () => mockResponse,
+    });
+
+    const result = await fetchMetabaseEntityLabels('Q123456', 'pt');
+
+    expect(result).toEqual({
+      label: 'Test Campaign',
+      description: 'A test campaign',
+    });
+  });
+
+  it('returns null when entity is missing', async () => {
+    const mockResponse = {
+      entities: {
+        Q123456: { missing: true },
+      },
+    };
+    (global.fetch as jest.Mock).mockResolvedValueOnce({
+      ok: true,
+      json: async () => mockResponse,
+    });
+
+    const result = await fetchMetabaseEntityLabels('Q123456', 'en');
+    expect(result).toEqual({ label: null, description: null });
+  });
+
+  it('returns null on API error', async () => {
+    (global.fetch as jest.Mock).mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+    });
+
+    const result = await fetchMetabaseEntityLabels('Q123456', 'en');
+    expect(result).toEqual({ label: null, description: null });
+  });
+
+  it('returns null on network error', async () => {
+    (global.fetch as jest.Mock).mockRejectedValueOnce(new Error('Network error'));
+
+    const result = await fetchMetabaseEntityLabels('Q123456', 'en');
+    expect(result).toEqual({ label: null, description: null });
+  });
+});
+
+describe('fetchMetabaseEntityLabelsBatch', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    (global.fetch as jest.Mock).mockReset();
+  });
+
+  it('returns empty map for empty array', async () => {
+    const result = await fetchMetabaseEntityLabelsBatch([], 'en');
+    expect(result.size).toBe(0);
+  });
+
+  it('returns empty map for all invalid qids', async () => {
+    const result = await fetchMetabaseEntityLabelsBatch(['invalid', 'also-invalid'], 'en');
+    expect(result.size).toBe(0);
+  });
+
+  it('fetches labels for multiple qids in single request', async () => {
+    const mockResponse = {
+      entities: {
+        Q123: { labels: { en: { value: 'Org 1' } }, descriptions: { en: { value: 'Desc 1' } } },
+        Q456: { labels: { en: { value: 'Org 2' } }, descriptions: { en: { value: 'Desc 2' } } },
+      },
+    };
+    (global.fetch as jest.Mock).mockResolvedValueOnce({
+      ok: true,
+      json: async () => mockResponse,
+    });
+
+    const result = await fetchMetabaseEntityLabelsBatch(['Q123', 'Q456'], 'en');
+
+    expect(global.fetch).toHaveBeenCalledWith(
+      expect.stringContaining('ids=Q123%7CQ456'),
+      expect.any(Object)
+    );
+    expect(result.size).toBe(2);
+    expect(result.get('Q123')).toEqual({ label: 'Org 1', description: 'Desc 1' });
+    expect(result.get('Q456')).toEqual({ label: 'Org 2', description: 'Desc 2' });
+  });
+
+  it('handles batch larger than 50 by making multiple requests', async () => {
+    const qids = Array.from({ length: 55 }, (_, i) => `Q${i + 1}`);
+
+    const mockResponse1 = {
+      entities: Object.fromEntries(
+        Array.from({ length: 50 }, (_, i) => [
+          `Q${i + 1}`,
+          { labels: { en: { value: `Org ${i + 1}` } }, descriptions: {} },
+        ])
+      ),
+    };
+    const mockResponse2 = {
+      entities: {
+        Q51: { labels: { en: { value: 'Org 51' } }, descriptions: {} },
+        Q52: { labels: { en: { value: 'Org 52' } }, descriptions: {} },
+        Q53: { labels: { en: { value: 'Org 53' } }, descriptions: {} },
+        Q54: { labels: { en: { value: 'Org 54' } }, descriptions: {} },
+        Q55: { labels: { en: { value: 'Org 55' } }, descriptions: {} },
+      },
+    };
+
+    (global.fetch as jest.Mock)
+      .mockResolvedValueOnce({ ok: true, json: async () => mockResponse1 })
+      .mockResolvedValueOnce({ ok: true, json: async () => mockResponse2 });
+
+    const result = await fetchMetabaseEntityLabelsBatch(qids, 'en');
+
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+    expect(result.size).toBe(55);
+  });
+
+  it('handles missing entities in batch', async () => {
+    const mockResponse = {
+      entities: {
+        Q123: { labels: { en: { value: 'Org 1' } }, descriptions: {} },
+        Q456: { missing: true },
+      },
+    };
+    (global.fetch as jest.Mock).mockResolvedValueOnce({
+      ok: true,
+      json: async () => mockResponse,
+    });
+
+    const result = await fetchMetabaseEntityLabelsBatch(['Q123', 'Q456'], 'en');
+
+    expect(result.get('Q123')).toEqual({ label: 'Org 1', description: null });
+    expect(result.get('Q456')).toEqual({ label: null, description: null });
+  });
+
+  it('returns null entries on network error', async () => {
+    (global.fetch as jest.Mock).mockRejectedValueOnce(new Error('Network error'));
+
+    const result = await fetchMetabaseEntityLabelsBatch(['Q123', 'Q456'], 'en');
+
+    expect(result.get('Q123')).toEqual({ label: null, description: null });
+    expect(result.get('Q456')).toEqual({ label: null, description: null });
+  });
+});
+
+describe('fetchWikidataEntityLabelsBatch', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    (global.fetch as jest.Mock).mockReset();
+  });
+
+  it('returns empty map for empty array', async () => {
+    const result = await fetchWikidataEntityLabelsBatch([], 'en');
+    expect(result.size).toBe(0);
+  });
+
+  it('fetches labels from Wikidata API', async () => {
+    const mockResponse = {
+      entities: {
+        Q333: { labels: { en: { value: 'Skill 1' } }, descriptions: { en: { value: 'Desc 1' } } },
+        Q444: { labels: { en: { value: 'Skill 2' } }, descriptions: { en: { value: 'Desc 2' } } },
+      },
+    };
+    (global.fetch as jest.Mock).mockResolvedValueOnce({
+      ok: true,
+      json: async () => mockResponse,
+    });
+
+    const result = await fetchWikidataEntityLabelsBatch(['Q333', 'Q444'], 'en');
+
+    expect(global.fetch).toHaveBeenCalledWith(
+      expect.stringContaining('www.wikidata.org/w/api.php'),
+      expect.any(Object)
+    );
+    expect(result.size).toBe(2);
+    expect(result.get('Q333')).toEqual({ label: 'Skill 1', description: 'Desc 1' });
+    expect(result.get('Q444')).toEqual({ label: 'Skill 2', description: 'Desc 2' });
+  });
+
+  it('handles batch larger than 50 by making multiple requests', async () => {
+    const qids = Array.from({ length: 55 }, (_, i) => `Q${i + 300}`);
+
+    const mockResponse1 = {
+      entities: Object.fromEntries(
+        Array.from({ length: 50 }, (_, i) => [
+          `Q${i + 300}`,
+          { labels: { en: { value: `Skill ${i + 1}` } }, descriptions: {} },
+        ])
+      ),
+    };
+    const mockResponse2 = {
+      entities: {
+        Q350: { labels: { en: { value: 'Skill 51' } }, descriptions: {} },
+        Q351: { labels: { en: { value: 'Skill 52' } }, descriptions: {} },
+        Q352: { labels: { en: { value: 'Skill 53' } }, descriptions: {} },
+        Q353: { labels: { en: { value: 'Skill 54' } }, descriptions: {} },
+        Q354: { labels: { en: { value: 'Skill 55' } }, descriptions: {} },
+      },
+    };
+
+    (global.fetch as jest.Mock)
+      .mockResolvedValueOnce({ ok: true, json: async () => mockResponse1 })
+      .mockResolvedValueOnce({ ok: true, json: async () => mockResponse2 });
+
+    const result = await fetchWikidataEntityLabelsBatch(qids, 'en');
+
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+    expect(result.size).toBe(55);
   });
 });

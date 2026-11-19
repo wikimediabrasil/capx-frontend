@@ -752,5 +752,14 @@
   "suggest-capacity-submitting": "Submitting...",
   "suggest-capacity-success": "Capacity suggestion submitted successfully!",
   "suggest-capacity-title-label": "Title",
-  "suggest-capacity-title-placeholder": "e.g. Data visualization"
+  "suggest-capacity-title-placeholder": "e.g. Data visualization",
+  "campaigns-banner-title": "Campaign",
+  "campaigns-banner-alt": "Campaign illustration",
+  "campaign-detail-no-date": "No date available",
+  "campaign-detail-organizations": "Organizations",
+  "campaign-detail-languages": "Languages",
+  "campaign-detail-skills": "Skills",
+  "campaign-detail-view-metabase": "View on Metabase",
+  "campaign-detail-not-found-title": "Campaign not found",
+  "campaign-detail-not-found-desc": "The campaign you are looking for does not exist or has been removed."
 }

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { campaignService } from '@/services/campaignService';
 
-export function useCampaign(campaignId?: number | string) {
+export function useCampaign(campaignId?: string) {
   const enabled = Boolean(campaignId);
 
   const {

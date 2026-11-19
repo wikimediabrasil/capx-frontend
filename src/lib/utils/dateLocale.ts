@@ -226,3 +226,74 @@ export function setDocumentLocale(language: string): void {
     console.warn('Could not set document locale:', error);
   }
 }
+
+/**
+ * Parses a date string (YYYY-MM-DD) as UTC date without timezone conversion
+ */
+export function parseUTCDate(dateString: string): Date | null {
+  if (!dateString) return null;
+  const parts = dateString.split('-');
+  if (parts.length !== 3) return null;
+
+  const year = Number(parts[0]);
+  const month = Number(parts[1]);
+  const day = Number(parts[2]);
+
+  // Validate ranges
+  if (isNaN(year) || isNaN(month) || isNaN(day)) return null;
+  if (month < 1 || month > 12) return null;
+  if (day < 1 || day > 31) return null;
+
+  // Additional validation for days in month
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  if (day > daysInMonth) return null;
+
+  // Create date in UTC to avoid timezone conversion
+  return new Date(Date.UTC(year, month - 1, day));
+}
+
+/**
+ * Formats a campaign date string from min_start_date and max_end_date
+ * Returns "{start} - {end}" if both exist and are different, or "{date}" if equal or only one exists
+ * Uses browser's locale for date formatting, treats dates as UTC (no timezone conversion)
+ */
+export function formatCampaignDateString(
+  minStartDate: string | null,
+  maxEndDate: string | null,
+  language: string
+): string | null {
+  const startDate = parseUTCDate(minStartDate || '');
+  const endDate = parseUTCDate(maxEndDate || '');
+
+  if (!startDate && !endDate) return null;
+
+  const locale = getLocaleFromLanguage(language);
+  const options: Intl.DateTimeFormatOptions = {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    timeZone: 'UTC', // Important: format in UTC to avoid timezone conversion
+  };
+
+  const formatDate = (date: Date) => {
+    try {
+      return date.toLocaleDateString(locale, options);
+    } catch {
+      return date.toLocaleDateString('en-US', options);
+    }
+  };
+
+  if (startDate && endDate) {
+    // Compare just the date parts (year, month, day)
+    const startKey = `${startDate.getUTCFullYear()}-${String(startDate.getUTCMonth() + 1).padStart(2, '0')}-${String(startDate.getUTCDate()).padStart(2, '0')}`;
+    const endKey = `${endDate.getUTCFullYear()}-${String(endDate.getUTCMonth() + 1).padStart(2, '0')}-${String(endDate.getUTCDate()).padStart(2, '0')}`;
+
+    if (startKey === endKey) {
+      return formatDate(startDate);
+    }
+    return `${formatDate(startDate)} - ${formatDate(endDate)}`;
+  }
+
+  // Only one date exists
+  return formatDate(startDate || endDate!);
+}

@@ -1,0 +1,309 @@
+'use client';
+
+import Image from 'next/image';
+import Link from 'next/link';
+import { useDarkMode, usePageContent } from '@/stores';
+import { formatCampaignDateString } from '@/lib/utils/dateLocale';
+import { useLanguage } from '@/stores';
+import {
+  useMetabaseEntityLabels,
+  useMetabaseEntityLabelsBatch,
+  useWikidataEntityLabelsBatch,
+} from '@/hooks/useMetabaseEntity';
+import BarCodeIcon from '@/public/static/images/barcode.svg';
+import BarCodeLightIcon from '@/public/static/images/barcode_white.svg';
+import MetabaseIcon from '@/public/static/images/metabase_black.svg';
+import MetabaseLightIcon from '@/public/static/images/metabase_light.svg';
+
+interface CampaignCardProps {
+  campaign: {
+    metabase_qid: string;
+    org_qids?: string[];
+    language_qids?: string[];
+    skill_wikidata_qids?: string[];
+    min_start_date?: string | null;
+    max_end_date?: string | null;
+  };
+  isLoading?: boolean;
+  error?: boolean;
+}
+
+export default function CampaignCard({ campaign, isLoading, error }: CampaignCardProps) {
+  const darkMode = useDarkMode();
+  const pageContent = usePageContent();
+  const language = useLanguage();
+
+  // Fetch campaign's own Metabase label/description
+  const {
+    label: metabaseLabel,
+    description: metabaseDescription,
+    isLoading: isLoadingMetabase,
+  } = useMetabaseEntityLabels(campaign.metabase_qid, language);
+
+  // Fetch labels for org_qids and language_qids from Metabase (batched)
+  const metabaseQids = [...(campaign.org_qids || []), ...(campaign.language_qids || [])];
+  const { labels: metabaseLabels } = useMetabaseEntityLabelsBatch(metabaseQids, language);
+
+  // Fetch labels for skill_wikidata_qids from Wikidata (batched)
+  const { labels: wikidataLabels } = useWikidataEntityLabelsBatch(
+    campaign.skill_wikidata_qids || [],
+    language
+  );
+
+  const dateString = formatCampaignDateString(
+    campaign.min_start_date ?? null,
+    campaign.max_end_date ?? null,
+    language
+  );
+
+  const label = (key: string, fallback: string) => pageContent[key] || fallback;
+
+  const displayTitle = metabaseLabel || campaign.metabase_qid;
+
+  // Get label for a Metabase QID (org or language)
+  const getMetabaseLabel = (qid: string) => {
+    return metabaseLabels[qid]?.label || qid;
+  };
+
+  // Get label for a Wikidata QID (skill)
+  const getWikidataLabel = (qid: string) => {
+    return wikidataLabels[qid]?.label || qid;
+  };
+
+  if (isLoading || isLoadingMetabase) {
+    return <CampaignCardSkeleton />;
+  }
+
+  if (error) {
+    return <CampaignCardNotFound campaignQid={campaign.metabase_qid} />;
+  }
+
+  return (
+    <div
+      className={`
+        flex flex-col rounded-[4px] p-4
+        w-full max-w-screen-xl mx-auto
+        ${darkMode ? 'bg-capx-dark-bg text-white' : 'bg-[#EFEFEF] text-capx-dark-box-bg'}
+      `}
+    >
+      <div className="flex flex-col gap-4">
+        {/* Title */}
+        <div className="flex flex-col gap-1">
+          <h2 className="font-Montserrat font-extrabold text-xl">{displayTitle}</h2>
+
+          {/* Metabase QID link */}
+          <Link
+            href={`https://metabase.wikibase.cloud/wiki/Item:${campaign.metabase_qid}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-Montserrat text-sm hover:underline underline-offset-2 font-mono text-capx-secondary-purple"
+          >
+            <span className="flex items-center gap-1">
+              <Image
+                src={darkMode ? MetabaseLightIcon : MetabaseIcon}
+                alt="Metabase"
+                width={14}
+                height={14}
+                className="inline"
+              />
+              {campaign.metabase_qid}
+            </span>
+          </Link>
+        </div>
+
+        {/* Description from Metabase */}
+        {metabaseDescription && (
+          <p className="font-Montserrat text-sm leading-relaxed">{metabaseDescription}</p>
+        )}
+
+        {/* Date and location info */}
+        <div className="flex flex-wrap items-center gap-2">
+          {dateString && <span className="font-Montserrat text-sm font-medium">{dateString}</span>}
+          {!dateString && (
+            <span className="font-Montserrat text-sm font-medium text-gray-500">
+              {label('campaign-detail-no-date', 'No date available')}
+            </span>
+          )}
+        </div>
+
+        {/* Organizations */}
+        {campaign.org_qids && campaign.org_qids.length > 0 && (
+          <div className="flex flex-col gap-2">
+            <p className="font-Montserrat text-sm font-extrabold">
+              {label('campaign-detail-organizations', 'Organizations')}
+            </p>
+            <div className="flex flex-row flex-wrap gap-2">
+              {campaign.org_qids.map((qid, _index) => (
+                <Link
+                  key={qid}
+                  href={`https://metabase.wikibase.cloud/wiki/Item:${qid}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-Montserrat text-sm px-2 py-1 rounded-[8px] w-fit whitespace-nowrap transition-opacity hover:opacity-80 flex items-center gap-1"
+                  style={{
+                    backgroundColor: darkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)',
+                    color: darkMode ? 'rgba(255,255,255,0.8)' : 'rgba(0,0,0,0.7)',
+                  }}
+                >
+                  <Image
+                    src={darkMode ? MetabaseLightIcon : MetabaseIcon}
+                    alt="Metabase"
+                    width={14}
+                    height={14}
+                    className="inline"
+                  />
+                  {getMetabaseLabel(qid)}
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Languages */}
+        {campaign.language_qids && campaign.language_qids.length > 0 && (
+          <div className="flex flex-col gap-2">
+            <p className="font-Montserrat text-sm font-extrabold">
+              {label('campaign-detail-languages', 'Languages')}
+            </p>
+            <div className="flex flex-row flex-wrap gap-2">
+              {campaign.language_qids.map((qid, _index) => (
+                <Link
+                  key={qid}
+                  href={`https://metabase.wikibase.cloud/wiki/Item:${qid}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-Montserrat text-sm px-2 py-1 rounded-[8px] w-fit whitespace-nowrap transition-opacity hover:opacity-80 flex items-center gap-1"
+                  style={{
+                    backgroundColor: darkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)',
+                    color: darkMode ? 'rgba(255,255,255,0.8)' : 'rgba(0,0,0,0.7)',
+                  }}
+                >
+                  <Image
+                    src={darkMode ? MetabaseLightIcon : MetabaseIcon}
+                    alt="Metabase"
+                    width={14}
+                    height={14}
+                    className="inline"
+                  />
+                  {getMetabaseLabel(qid)}
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Skills */}
+        {campaign.skill_wikidata_qids && campaign.skill_wikidata_qids.length > 0 && (
+          <div className="flex flex-col gap-2">
+            <p className="font-Montserrat text-sm font-extrabold">
+              {label('campaign-detail-skills', 'Skills')}
+            </p>
+            <div className="flex flex-row flex-wrap gap-2">
+              {campaign.skill_wikidata_qids.map((skill, _index) => (
+                <Link
+                  key={skill}
+                  href={`https://www.wikidata.org/wiki/${skill}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-Montserrat text-sm px-2 py-1 rounded-[8px] w-fit whitespace-nowrap transition-opacity hover:opacity-80 flex items-center gap-1"
+                  style={{
+                    backgroundColor: darkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)',
+                    color: darkMode ? 'rgba(255,255,255,0.8)' : 'rgba(0,0,0,0.7)',
+                  }}
+                >
+                  <Image
+                    src={darkMode ? BarCodeLightIcon : BarCodeIcon}
+                    alt="Wikidata"
+                    width={14}
+                    height={14}
+                    className="inline"
+                  />
+                  {getWikidataLabel(skill)}
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Action button - View on Metabase */}
+        <div className="flex flex-row gap-2 mt-4 pt-4 border-t">
+          <Link
+            href={`https://metabase.wikibase.cloud/wiki/Item:${campaign.metabase_qid}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex justify-center items-center gap-2 px-4 py-3 rounded-[8px] bg-capx-secondary-purple hover:bg-capx-primary-green text-white hover:text-capx-dark-bg font-Montserrat font-extrabold text-md transition-colors flex-1"
+          >
+            {label('campaign-detail-view-metabase', 'View on Metabase')}
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Skeleton for loading state
+function CampaignCardSkeleton() {
+  const darkMode = useDarkMode();
+
+  return (
+    <div
+      data-testid="skeleton-base"
+      className={`
+        flex flex-col rounded-[4px] p-4
+        w-full max-w-screen-xl mx-auto
+        ${darkMode ? 'bg-capx-dark-bg text-white' : 'bg-[#EFEFEF] text-capx-dark-box-bg'}
+      `}
+    >
+      <div className="flex flex-col gap-4 animate-pulse">
+        <div className="h-8 bg-gray-300 dark:bg-gray-600 rounded w-3/4" />
+        <div className="h-4 bg-gray-300 dark:bg-gray-600 rounded w-1/4" />
+        <div className="h-16 bg-gray-300 dark:bg-gray-600 rounded" />
+        <div className="h-6 bg-gray-300 dark:bg-gray-600 rounded w-1/3" />
+        <div className="flex flex-wrap gap-2">
+          <div className="h-8 bg-gray-300 dark:bg-gray-600 rounded px-3" />
+          <div className="h-8 bg-gray-300 dark:bg-gray-600 rounded px-3" />
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <div className="h-8 bg-gray-300 dark:bg-gray-600 rounded px-3" />
+          <div className="h-8 bg-gray-300 dark:bg-gray-600 rounded px-3" />
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <div className="h-8 bg-gray-300 dark:bg-gray-600 rounded px-3" />
+          <div className="h-8 bg-gray-300 dark:bg-gray-600 rounded px-3" />
+        </div>
+        <div className="h-12 bg-gray-300 dark:bg-gray-600 rounded w-full mt-4" />
+      </div>
+    </div>
+  );
+}
+
+// Not found state
+function CampaignCardNotFound({ campaignQid }: { campaignQid: string }) {
+  const darkMode = useDarkMode();
+  const pageContent = usePageContent();
+
+  return (
+    <div
+      className={`
+        flex flex-col rounded-[4px] p-8
+        w-full max-w-screen-xl mx-auto
+        ${darkMode ? 'bg-capx-dark-bg text-white' : 'bg-[#EFEFEF] text-capx-dark-box-bg'}
+        items-center text-center
+      `}
+    >
+      <div className="flex flex-col items-center gap-4">
+        <div className="text-6xl opacity-50">📋</div>
+        <h2 className="font-Montserrat font-extrabold text-xl">
+          {pageContent['campaign-detail-not-found-title'] || 'Campaign not found'}
+        </h2>
+        <p className="font-Montserrat text-sm opacity-70 max-w-md">
+          {pageContent['campaign-detail-not-found-desc'] ||
+            'The campaign you are looking for does not exist or has been removed.'}
+        </p>
+        <p className="font-Montserrat text-xs font-mono text-capx-secondary-purple">
+          QID: {campaignQid}
+        </p>
+      </div>
+    </div>
+  );
+}

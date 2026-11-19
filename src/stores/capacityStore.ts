@@ -201,7 +201,7 @@ export const useCapacityStore = create<CapacityStore>()(
             });
 
             if (!rootCapacities || rootCapacities.length === 0) {
-              set({ isLoadingTranslations: false });
+              set({ isLoadingTranslations: false, isLoaded: true });
               return;
             }
 

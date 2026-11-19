@@ -1,6 +1,7 @@
 export interface Campaign {
   id: number;
   metabase_qid: string;
+  date_string: string | null;
   min_start_date: string | null;
   max_end_date: string | null;
   org_qids: string[];

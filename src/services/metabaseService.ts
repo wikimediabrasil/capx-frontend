@@ -1,7 +1,9 @@
 import { Event } from '@/types/event';
 import { fetchEventFromWikidata, findWikidataQIDByMetaWikiTitle } from './wikidataService';
+import { WIKIMEDIA_USER_AGENT } from '@/constants/wikimedia';
 
 const METABASE_ENDPOINT = 'https://metabase.wikibase.cloud/query/sparql';
+const METABASE_API_URL = 'https://metabase.wikibase.cloud/w/api.php';
 
 /**
  * Service for SPARQL queries to the Metabase of Wikibase Cloud
@@ -1609,4 +1611,94 @@ export async function fetchEventDataByGenericURL(url: string): Promise<Partial<E
   // If none of the above options work, return null
   console.error('❌ URL not recognized as Wikidata, Wikimedia or learn.wiki:', url);
   return null;
+}
+
+export async function fetchMetabaseEntityLabels(
+  qid: string,
+  language: string = 'en'
+): Promise<{ label: string | null; description: string | null }> {
+  if (!qid?.startsWith('Q')) {
+    return { label: null, description: null };
+  }
+  const results = await fetchMetabaseEntityLabelsBatch([qid], language);
+  return results.get(qid) ?? { label: null, description: null };
+}
+
+export async function fetchMetabaseEntityLabelsBatch(
+  qids: string[],
+  language: string = 'en'
+): Promise<Map<string, { label: string | null; description: string | null }>> {
+  return fetchEntityLabelsBatchInternal(qids, language, METABASE_API_URL, 'Metabase');
+}
+
+async function fetchEntityLabelsBatchInternal(
+  qids: string[],
+  language: string,
+  apiUrl: string,
+  sourceName: string
+): Promise<Map<string, { label: string | null; description: string | null }>> {
+  const result = new Map<string, { label: string | null; description: string | null }>();
+
+  const validQids = qids.filter(qid => qid?.startsWith('Q'));
+  if (validQids.length === 0) return result;
+
+  const lang = language.toLowerCase();
+
+  for (let i = 0; i < validQids.length; i += 50) {
+    const batch = validQids.slice(i, i + 50);
+
+    try {
+      const params = new URLSearchParams({
+        action: 'wbgetentities',
+        ids: batch.join('|'),
+        format: 'json',
+        languages: lang,
+        props: 'labels|descriptions',
+        origin: '*',
+        languagefallback: '1',
+      });
+
+      const response = await fetch(`${apiUrl}?${params}`, {
+        headers: { 'User-Agent': WIKIMEDIA_USER_AGENT },
+        cache: 'no-store',
+      });
+
+      if (!response.ok) {
+        throw new Error(`${sourceName} API error: ${response.status}`);
+      }
+
+      const data = await response.json();
+
+      for (const qid of batch) {
+        const entity = data.entities?.[qid];
+        if (entity && !entity.missing) {
+          const label = entity.labels?.[lang]?.value ?? entity.labels?.en?.value ?? null;
+          const description =
+            entity.descriptions?.[lang]?.value ?? entity.descriptions?.en?.value ?? null;
+          result.set(qid, { label, description });
+        } else {
+          result.set(qid, { label: null, description: null });
+        }
+      }
+    } catch (error) {
+      console.error(`Error fetching ${sourceName} entities batch:`, error);
+      for (const qid of batch) {
+        result.set(qid, { label: null, description: null });
+      }
+    }
+  }
+
+  return result;
+}
+
+export async function fetchWikidataEntityLabelsBatch(
+  qids: string[],
+  language: string = 'en'
+): Promise<Map<string, { label: string | null; description: string | null }>> {
+  return fetchEntityLabelsBatchInternal(
+    qids,
+    language,
+    'https://www.wikidata.org/w/api.php',
+    'Wikidata'
+  );
 }

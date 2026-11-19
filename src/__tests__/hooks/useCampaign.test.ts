@@ -47,31 +47,18 @@ describe('useCampaign', () => {
     expect(typeof result.current.refetch).toBe('function');
   });
 
-  it('fetches campaign when campaignId is provided', async () => {
+  it('fetches campaign when campaignId (QID) is provided', async () => {
     mockCampaignService.getCampaignById.mockResolvedValue(mockCampaign);
 
-    const { result } = renderHook(() => useCampaign(1), { wrapper: createWrapper() });
+    const { result } = renderHook(() => useCampaign('Q123456'), { wrapper: createWrapper() });
 
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false);
     });
 
-    expect(mockCampaignService.getCampaignById).toHaveBeenCalledWith(1);
+    expect(mockCampaignService.getCampaignById).toHaveBeenCalledWith('Q123456');
     expect(result.current.campaign).toEqual(mockCampaign);
     expect(result.current.error).toBeNull();
-  });
-
-  it('fetches campaign when campaignId is a string', async () => {
-    mockCampaignService.getCampaignById.mockResolvedValue(mockCampaign);
-
-    const { result } = renderHook(() => useCampaign('1'), { wrapper: createWrapper() });
-
-    await waitFor(() => {
-      expect(result.current.isLoading).toBe(false);
-    });
-
-    expect(mockCampaignService.getCampaignById).toHaveBeenCalledWith('1');
-    expect(result.current.campaign).toEqual(mockCampaign);
   });
 
   it('does not fetch when no campaignId', async () => {
@@ -82,8 +69,8 @@ describe('useCampaign', () => {
     });
   });
 
-  it('does not fetch when campaignId is 0', async () => {
-    renderHook(() => useCampaign(0), { wrapper: createWrapper() });
+  it('does not fetch when campaignId is empty string', async () => {
+    renderHook(() => useCampaign(''), { wrapper: createWrapper() });
 
     await waitFor(() => {
       expect(mockCampaignService.getCampaignById).not.toHaveBeenCalled();
@@ -93,7 +80,7 @@ describe('useCampaign', () => {
   it('sets error when getCampaignById fails', async () => {
     mockCampaignService.getCampaignById.mockRejectedValue(new Error('Not found'));
 
-    const { result } = renderHook(() => useCampaign(1), { wrapper: createWrapper() });
+    const { result } = renderHook(() => useCampaign('Q999999'), { wrapper: createWrapper() });
 
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false);
@@ -106,7 +93,7 @@ describe('useCampaign', () => {
   it('returns null campaign when API returns null', async () => {
     mockCampaignService.getCampaignById.mockResolvedValue(null);
 
-    const { result } = renderHook(() => useCampaign(999), { wrapper: createWrapper() });
+    const { result } = renderHook(() => useCampaign('Q999999'), { wrapper: createWrapper() });
 
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false);
@@ -119,7 +106,7 @@ describe('useCampaign', () => {
   it('refetch triggers a new fetch', async () => {
     mockCampaignService.getCampaignById.mockResolvedValue(mockCampaign);
 
-    const { result } = renderHook(() => useCampaign(1), { wrapper: createWrapper() });
+    const { result } = renderHook(() => useCampaign('Q123456'), { wrapper: createWrapper() });
 
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false);
@@ -144,7 +131,7 @@ describe('useCampaign', () => {
     };
     mockCampaignService.getCampaignById.mockResolvedValue(campaignNoDates);
 
-    const { result } = renderHook(() => useCampaign(1), { wrapper: createWrapper() });
+    const { result } = renderHook(() => useCampaign('Q123456'), { wrapper: createWrapper() });
 
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false);
@@ -159,7 +146,7 @@ describe('useCampaign', () => {
     mockCampaignService.getCampaignById.mockResolvedValue(mockCampaign);
 
     const { result, rerender } = renderHook(({ id }) => useCampaign(id), {
-      initialProps: { id: 1 },
+      initialProps: { id: 'Q123456' },
       wrapper: createWrapper(),
     });
 
@@ -168,13 +155,13 @@ describe('useCampaign', () => {
     });
 
     // Change campaignId - should trigger new fetch
-    rerender({ id: 2 });
+    rerender({ id: 'Q22508' });
 
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false);
     });
 
-    expect(mockCampaignService.getCampaignById).toHaveBeenCalledWith(1);
-    expect(mockCampaignService.getCampaignById).toHaveBeenCalledWith(2);
+    expect(mockCampaignService.getCampaignById).toHaveBeenCalledWith('Q123456');
+    expect(mockCampaignService.getCampaignById).toHaveBeenCalledWith('Q22508');
   });
 });
