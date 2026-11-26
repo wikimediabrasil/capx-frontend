@@ -25,12 +25,11 @@ export function CampaignSummaryCard({
   variant = 'carousel',
 }: CampaignSummaryCardProps) {
   const metabaseLabel = labels?.label ?? null;
-  const metabaseDescription = labels?.description ?? null;
   const displayTitle = metabaseLabel || campaign.metabase_qid;
 
   const isCarousel = variant === 'carousel';
   const cardClasses = isCarousel
-    ? 'flex-shrink-0 w-[280px] md:w-[320px] p-4 rounded-lg transition-transform duration-200 hover:scale-105 flex flex-col text-left'
+    ? 'flex-shrink-0 w-[260px] md:w-[300px] p-4 rounded-lg transition-transform duration-200 hover:scale-105 flex flex-col text-left'
     : 'w-full p-4 rounded-lg flex flex-col text-left';
 
   const bgClass = isCarousel
@@ -42,19 +41,22 @@ export function CampaignSummaryCard({
       : 'bg-[#EFEFEF]';
 
   const textColorClass = darkMode ? 'text-white' : 'text-[#053749]';
-  const descColorClass = darkMode ? 'text-gray-300' : 'text-gray-600';
-  const qidColorClass = 'text-capx-secondary-purple';
 
   const bannerHeight = isCarousel ? 'h-32' : 'h-40';
 
+  // Use campaign's image if available, otherwise fall back to default
+  const bannerImage = campaign.image || CapxPersonEvents;
+  const isExternalImage = Boolean(campaign.image);
+
   const cardContent = (
     <>
-      <div className="relative w-full mb-3 rounded-lg overflow-hidden">
+      <div className={`relative w-full mb-3 rounded-lg overflow-hidden ${bannerHeight}`}>
         <Image
-          src={CapxPersonEvents}
+          src={bannerImage}
           alt={pageContent['campaigns-banner-alt'] || 'Campaign illustration'}
           fill
-          className={`${bannerHeight} object-cover`}
+          className="object-contain"
+          {...(isExternalImage ? { unoptimized: true } : {})}
         />
       </div>
       <h3
@@ -67,22 +69,6 @@ export function CampaignSummaryCard({
       >
         {displayTitle}
       </h3>
-      {metabaseDescription && (
-        <p
-          className={`
-            ${isCarousel ? 'text-sm' : 'text-sm leading-relaxed'}
-            mt-1
-            font-medium
-            ${isCarousel ? 'line-clamp-2' : ''}
-            ${descColorClass}
-          `}
-        >
-          {metabaseDescription}
-        </p>
-      )}
-      <p className={`font-Montserrat text-xs font-mono ${qidColorClass} mt-2`}>
-        {campaign.metabase_qid}
-      </p>
     </>
   );
 

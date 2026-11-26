@@ -10,6 +10,7 @@ export interface Campaign {
   skill_wikidata_qids: string[];
   created_at: string;
   updated_at: string;
+  image?: string | null;
 }
 
 export interface UserCampaign extends Campaign {

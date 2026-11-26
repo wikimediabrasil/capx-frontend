@@ -94,15 +94,6 @@ describe('ProfileCampaignsSection', () => {
     expect(screen.getByText('Another Campaign')).toBeInTheDocument();
   });
 
-  it('renders campaign QIDs', () => {
-    render(<ProfileCampaignsSection campaigns={mockCampaigns} count={2} />, {
-      wrapper: createWrapper(),
-    });
-
-    expect(screen.getByText('Q123456')).toBeInTheDocument();
-    expect(screen.getByText('Q22508')).toBeInTheDocument();
-  });
-
   it('renders empty state when no campaigns', () => {
     render(<ProfileCampaignsSection campaigns={[]} count={0} />, { wrapper: createWrapper() });
 
@@ -118,15 +109,6 @@ describe('ProfileCampaignsSection', () => {
     // Find the p element containing the title - it has the font-extrabold class
     const titleP = screen.getByText('Campaigns', { selector: 'p' });
     expect(titleP).toHaveClass('text-capx-light-bg');
-  });
-
-  it('shows description from batched labels', () => {
-    render(<ProfileCampaignsSection campaigns={mockCampaigns} count={2} />, {
-      wrapper: createWrapper(),
-    });
-
-    expect(screen.getByText('Test Description')).toBeInTheDocument();
-    expect(screen.getByText('Another Description')).toBeInTheDocument();
   });
 
   it('renders placeholder image for each campaign', () => {
