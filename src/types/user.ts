@@ -1,3 +1,5 @@
+import { UserCampaign } from './campaign';
+
 interface Contact {
   display_name: string;
   value: string;
@@ -57,4 +59,5 @@ export interface UserProfile {
   last_update: string;
   is_manager: number[];
   badges: number[];
+  campaigns: UserCampaign[];
 }

@@ -35,6 +35,7 @@ import ProfileLanguagesSection from './ProfileLanguagesSection';
 import ProfileSimpleField from './ProfileSimpleField';
 import ProfileWikiBirthdaySection from './ProfileWikiBirthdaySection';
 import ProfileWikimediaProjectsSection from './ProfileWikimediaProjectsSection';
+import ProfileCampaignsSection from './ProfileCampaignsSection';
 
 import { useAffiliation } from '@/hooks/useAffiliation';
 import { useLanguage } from '@/hooks/useLanguage';
@@ -69,6 +70,8 @@ export default function ProfilePage({ isSameUser, profile }: Readonly<ProfilePag
     token,
     profile?.wikimedia_project || []
   );
+  const campaigns = profile?.campaigns || [];
+  const count = campaigns.length;
   const [wikiBirthday, setWikiBirthday] = useState<string | null>(null);
 
   const { getName } = useCapacityStore();
@@ -271,6 +274,9 @@ export default function ProfilePage({ isSameUser, profile }: Readonly<ProfilePag
                 projectNames={wikimediaProjects}
               />
             )}
+
+            {/* Campaigns */}
+            {isSameUser && <ProfileCampaignsSection campaigns={campaigns} count={count} />}
 
             {/* Contact Section Header */}
             <div className={`flex flex-row gap-2 items-center ${isMobile ? '' : 'mb-[16px]'}`}>

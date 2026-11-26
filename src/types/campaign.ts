@@ -1,7 +1,7 @@
 export interface Campaign {
   id: number;
   metabase_qid: string;
-  date_string: string | null;
+  date_string?: string | null;
   min_start_date: string | null;
   max_end_date: string | null;
   org_qids: string[];
@@ -10,6 +10,10 @@ export interface Campaign {
   skill_wikidata_qids: string[];
   created_at: string;
   updated_at: string;
+}
+
+export interface UserCampaign extends Campaign {
+  role_wikidata_qid: string;
 }
 
 export interface CampaignListResponse {
