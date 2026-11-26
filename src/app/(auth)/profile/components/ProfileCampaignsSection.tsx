@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import Image from 'next/image';
 import { useDarkMode, useIsMobile, usePageContent } from '@/stores';
 import { useLanguage } from '@/stores';
@@ -10,7 +9,7 @@ import { useState, useMemo } from 'react';
 import { motion, PanInfo } from 'framer-motion';
 import WikiIcon from '@/public/static/images/wikimedia_logo_black.svg';
 import WikiIconWhite from '@/public/static/images/wikimedia_logo_white.svg';
-import CapxPersonEvents from '@/public/static/images/capx_person_events.svg';
+import { CampaignSummaryCard } from '@/components/CampaignSummaryCard';
 
 interface ProfileCampaignsSectionProps {
   readonly campaigns: Campaign[];
@@ -146,12 +145,14 @@ function CampaignsCarousel({
           className="flex gap-4"
         >
           {campaigns.map(campaign => (
-            <CampaignCard
+            <CampaignSummaryCard
               key={campaign.metabase_qid}
               campaign={campaign}
               labels={campaignLabels[campaign.metabase_qid]}
               darkMode={darkMode}
               pageContent={pageContent}
+              href={`/campaigns/${campaign.metabase_qid}`}
+              variant="carousel"
             />
           ))}
         </motion.div>
@@ -232,72 +233,5 @@ function CampaignsCarousel({
         </>
       )}
     </div>
-  );
-}
-
-interface CampaignCardProps {
-  campaign: Campaign;
-  labels: EntityLabelsMap[string] | undefined;
-  darkMode: boolean;
-  pageContent: ReturnType<typeof usePageContent>;
-}
-
-function CampaignCard({ campaign, labels, darkMode, pageContent }: CampaignCardProps) {
-  // Use pre-fetched labels from batch request
-  const metabaseLabel = labels?.label ?? null;
-  const metabaseDescription = labels?.description ?? null;
-
-  const displayTitle = metabaseLabel || campaign.metabase_qid;
-
-  return (
-    <Link
-      href={`/campaigns/${campaign.metabase_qid}`}
-      className={`
-        flex-shrink-0
-        w-[280px] md:w-[320px]
-        p-4
-        rounded-lg
-        ${darkMode ? 'bg-capx-dark-box-bg' : 'bg-[#F6F6F6]'}
-        transition-transform duration-200
-        hover:scale-105
-        flex flex-col
-        text-left
-      `}
-    >
-      <div className="relative w-full h-32 mb-3 rounded-lg overflow-hidden">
-        <Image
-          src={CapxPersonEvents}
-          alt={pageContent['campaigns-banner-alt'] || 'Campaign illustration'}
-          fill
-          className="object-cover"
-        />
-      </div>
-      <h3
-        className={`
-          text-base md:text-lg
-          font-bold
-          mt-2
-          ${darkMode ? 'text-white' : 'text-[#053749]'}
-        `}
-      >
-        {displayTitle}
-      </h3>
-      {metabaseDescription && (
-        <p
-          className={`
-            text-sm
-            mt-1
-            font-medium
-            line-clamp-2
-            ${darkMode ? 'text-gray-300' : 'text-gray-600'}
-          `}
-        >
-          {metabaseDescription}
-        </p>
-      )}
-      <p className="font-Montserrat text-xs font-mono text-capx-secondary-purple mt-2">
-        {campaign.metabase_qid}
-      </p>
-    </Link>
   );
 }
