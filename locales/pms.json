@@ -240,6 +240,7 @@
 	"filters-search-by-username": "Sërché pr'ëstranòm",
 	"filters-affiliations": "Afiliassion",
 	"filters-add-affiliation": "Gionté n'afiliassion",
+	"searchable-select-no-results": "Gnun arzultà trovà",
 	"feed-toggle-incomplete-profiles": "Profij incomplet",
 	"feed-no-data-message": "Gnun dàit trovà",
 	"feed-no-data-description": "Ch'a preuva a modifiché ij filtr o ch'a ven-a torna pi tard",
@@ -795,5 +796,6 @@
 	"badges-carousel-previous": "Distintiv precedent",
 	"badges-carousel-next": "Distintiv apress",
 	"date-picker-hour": "Ora",
-	"date-picker-minute": "Min"
+	"date-picker-minute": "Min",
+	"mentorship-form-language": "Rispòsta an"
 }

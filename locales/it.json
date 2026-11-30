@@ -236,6 +236,7 @@
 	"filters-search-by-username": "Cerca per nome utente",
 	"filters-affiliations": "Affiliazioni",
 	"filters-add-affiliation": "Aggiungi affiliazione",
+	"searchable-select-no-results": "Nessun risultato trovato",
 	"feed-toggle-incomplete-profiles": "Profili incompleti",
 	"feed-no-data-message": "Nessun dato trovato.",
 	"feed-no-data-description": "Prova a regolare i filtri o torna più tardi",

@@ -1,6 +1,7 @@
 {
 	"@metadata": {
 		"authors": [
+			"Amirhusenjihed",
 			"Bodhisattwa",
 			"Borhan",
 			"আজিজ",
@@ -714,5 +715,6 @@
 	"badges-carousel-previous": "পূর্ববর্তী ব্যাজ",
 	"badges-carousel-next": "পরবর্তী ব্যাজ",
 	"date-picker-hour": "ঘণ্টা",
-	"date-picker-minute": "মিনিট"
+	"date-picker-minute": "মিনিট",
+	"mentorship-form-language": "উত্তর দিন"
 }
