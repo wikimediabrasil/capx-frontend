@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useDarkMode, usePageContent } from '@/stores';
 import { formatCampaignDateString } from '@/lib/utils/dateLocale';
 import { useLanguage } from '@/stores';
@@ -33,6 +33,7 @@ export default function CampaignCard({ campaign, isLoading, error }: CampaignCar
   const darkMode = useDarkMode();
   const pageContent = usePageContent();
   const language = useLanguage();
+  const router = useRouter();
 
   // Fetch campaign's own Metabase label/description
   const {
@@ -82,6 +83,10 @@ export default function CampaignCard({ campaign, isLoading, error }: CampaignCar
   const bannerImage = campaign.image;
   const isExternalImage = Boolean(campaign.image);
 
+  const handleDetailsClick = () => {
+    router.push(`/campaigns/${campaign.metabase_qid}`);
+  };
+
   return (
     <div
       className={`
@@ -109,7 +114,7 @@ export default function CampaignCard({ campaign, isLoading, error }: CampaignCar
           <div className="flex flex-col gap-1">
             <h2 className="font-Montserrat font-extrabold text-xl">{displayTitle}</h2>
 
-            <Link
+            <a
               href={`https://metabase.wikibase.cloud/wiki/Item:${campaign.metabase_qid}`}
               target="_blank"
               rel="noopener noreferrer"
@@ -125,7 +130,7 @@ export default function CampaignCard({ campaign, isLoading, error }: CampaignCar
                 />
                 {campaign.metabase_qid}
               </span>
-            </Link>
+            </a>
           </div>
 
           {/* Description */}
@@ -153,7 +158,7 @@ export default function CampaignCard({ campaign, isLoading, error }: CampaignCar
               </p>
               <div className="flex flex-row flex-wrap gap-2">
                 {campaign.org_qids.map((qid, _index) => (
-                  <Link
+                  <a
                     key={qid}
                     href={`https://metabase.wikibase.cloud/wiki/Item:${qid}`}
                     target="_blank"
@@ -172,7 +177,7 @@ export default function CampaignCard({ campaign, isLoading, error }: CampaignCar
                       className="inline"
                     />
                     {getMetabaseLabel(qid)}
-                  </Link>
+                  </a>
                 ))}
               </div>
             </div>
@@ -186,7 +191,7 @@ export default function CampaignCard({ campaign, isLoading, error }: CampaignCar
               </p>
               <div className="flex flex-row flex-wrap gap-2">
                 {campaign.language_qids.map((qid, _index) => (
-                  <Link
+                  <a
                     key={qid}
                     href={`https://metabase.wikibase.cloud/wiki/Item:${qid}`}
                     target="_blank"
@@ -205,7 +210,7 @@ export default function CampaignCard({ campaign, isLoading, error }: CampaignCar
                       className="inline"
                     />
                     {getMetabaseLabel(qid)}
-                  </Link>
+                  </a>
                 ))}
               </div>
             </div>
@@ -219,7 +224,7 @@ export default function CampaignCard({ campaign, isLoading, error }: CampaignCar
               </p>
               <div className="flex flex-row flex-wrap gap-2">
                 {campaign.skill_wikidata_qids.map((skill, _index) => (
-                  <Link
+                  <a
                     key={skill}
                     href={`https://www.wikidata.org/wiki/${skill}`}
                     target="_blank"
@@ -238,22 +243,30 @@ export default function CampaignCard({ campaign, isLoading, error }: CampaignCar
                       className="inline"
                     />
                     {getWikidataLabel(skill)}
-                  </Link>
+                  </a>
                 ))}
               </div>
             </div>
           )}
 
-          {/* View on Metabase */}
+          {/* Action buttons */}
           <div className="flex flex-row gap-2 mt-4 pt-4 border-t">
-            <Link
+            <a
               href={`https://metabase.wikibase.cloud/wiki/Item:${campaign.metabase_qid}`}
               target="_blank"
               rel="noopener noreferrer"
               className="flex justify-center items-center gap-2 px-4 py-3 rounded-[8px] bg-capx-secondary-purple hover:bg-capx-primary-green text-white hover:text-capx-dark-bg font-Montserrat font-extrabold text-md transition-colors flex-1"
             >
               {label('campaign-detail-view-metabase', 'View on Metabase')}
-            </Link>
+            </a>
+            {campaign.metabase_qid && (
+              <button
+                onClick={handleDetailsClick}
+                className="flex justify-center items-center gap-2 px-4 py-3 rounded-[8px] bg-capx-dark-bg hover:bg-capx-secondary-purple text-white hover:text-capx-dark-bg font-Montserrat font-extrabold text-md transition-colors flex-1"
+              >
+                {label('campaign-detail-view-details', 'Details')}
+              </button>
+            )}
           </div>
         </div>
       </div>

@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { Campaign, CampaignListResponse } from '@/types/campaign';
 
-interface CampaignFilters {
+export interface CampaignFilters {
   metabase_qid?: string;
   min_start_date?: string;
   max_end_date?: string;
