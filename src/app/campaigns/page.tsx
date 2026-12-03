@@ -53,7 +53,7 @@ export default function CampaignsListPage() {
         {isLoading ? (
           <>
             {[...Array(5)].map((_, i) => (
-              <CampaignCard key={i} campaign={{ metabase_qid: '', id: i }} isLoading={true} />
+              <CampaignCard key={i} campaign={{ metabase_qid: '' }} isLoading={true} />
             ))}
           </>
         ) : error ? (
