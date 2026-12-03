@@ -45,8 +45,8 @@ export default function CampaignsListPage() {
     <section className="w-full flex flex-col min-h-screen pt-24 md:pt-8 gap-4 mx-auto md:max-w-[1200px]">
       <Banner
         image={CapxPersonEvent}
-        title={pageContent['campaigns-banner-title'] || 'Campaigns'}
-        alt={pageContent['campaigns-banner-alt'] || 'Campaigns illustration'}
+        title={pageContent['campaigns-list-banner-title'] || 'Campaigns'}
+        alt={pageContent['campaigns-list-banner-alt'] || 'Campaigns illustration'}
       />
 
       <div className="w-full max-w-screen-xl mx-auto px-4 flex-1">
