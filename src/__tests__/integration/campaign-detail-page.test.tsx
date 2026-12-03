@@ -11,6 +11,7 @@ jest.mock('@/stores', () => {
 
 jest.mock('next/navigation', () => ({
   useParams: jest.fn(() => ({ id: 'Q123456' })),
+  useRouter: jest.fn(() => ({ push: jest.fn() })),
 }));
 
 jest.mock('@/hooks/useCampaign', () => ({

@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { campaignService } from '@/services/campaignService';
+import { campaignService, CampaignFilters } from '@/services/campaignService';
 
 jest.mock('axios');
 const mockedAxios = axios as jest.Mocked<typeof axios>;
@@ -7,6 +7,28 @@ const mockedAxios = axios as jest.Mocked<typeof axios>;
 describe('campaignService', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  describe('CampaignFilters type', () => {
+    it('should accept all optional filter fields', () => {
+      const filters: CampaignFilters = {
+        metabase_qid: 'Q123',
+        min_start_date: '2024-01-01',
+        max_end_date: '2024-12-31',
+        skills: 'Q1,Q2,Q3',
+        ordering: '-min_start_date',
+      };
+      expect(filters.metabase_qid).toBe('Q123');
+      expect(filters.min_start_date).toBe('2024-01-01');
+      expect(filters.max_end_date).toBe('2024-12-31');
+      expect(filters.skills).toBe('Q1,Q2,Q3');
+      expect(filters.ordering).toBe('-min_start_date');
+    });
+
+    it('should allow empty filters object', () => {
+      const filters: CampaignFilters = {};
+      expect(filters).toEqual({});
+    });
   });
 
   describe('getCampaignById', () => {

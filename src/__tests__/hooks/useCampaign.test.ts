@@ -1,5 +1,5 @@
 import { renderHook, act, waitFor } from '@testing-library/react';
-import { useCampaign } from '@/hooks/useCampaign';
+import { useCampaign, useCampaigns } from '@/hooks/useCampaign';
 import { createQueryWrapper } from '../test-utils/providers';
 import { createTestQueryClient } from '../test-utils/queryClient';
 
@@ -25,6 +25,11 @@ const mockCampaign = {
   skill_wikidata_qids: [],
   created_at: '2024-01-01T00:00:00Z',
   updated_at: '2024-01-10T00:00:00Z',
+};
+
+const mockCampaignsResponse = {
+  count: 2,
+  results: [mockCampaign, { ...mockCampaign, id: 2, metabase_qid: 'Q789012' }],
 };
 
 function createWrapper() {
@@ -163,5 +168,143 @@ describe('useCampaign', () => {
 
     expect(mockCampaignService.getCampaignById).toHaveBeenCalledWith('Q123456');
     expect(mockCampaignService.getCampaignById).toHaveBeenCalledWith('Q22508');
+  });
+});
+
+describe('useCampaigns', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockCampaignService.getCampaigns.mockReset();
+  });
+
+  it('has correct initial state before loading completes', () => {
+    mockCampaignService.getCampaigns.mockResolvedValue({ count: 0, results: [] });
+
+    const { result } = renderHook(() => useCampaigns(), { wrapper: createWrapper() });
+
+    // Initially loading is true because the query starts fetching immediately
+    expect(result.current.isLoading).toBe(true);
+    expect(result.current.campaigns).toEqual([]);
+    expect(result.current.count).toBe(0);
+    expect(typeof result.current.refetch).toBe('function');
+  });
+
+  it('fetches campaigns with default params', async () => {
+    mockCampaignService.getCampaigns.mockResolvedValue(mockCampaignsResponse);
+
+    const { result } = renderHook(() => useCampaigns(), { wrapper: createWrapper() });
+
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+
+    expect(mockCampaignService.getCampaigns).toHaveBeenCalledWith(undefined, undefined, undefined);
+    expect(result.current.campaigns).toEqual(mockCampaignsResponse.results);
+    expect(result.current.count).toBe(mockCampaignsResponse.count);
+    expect(result.current.error).toBeNull();
+  });
+
+  it('fetches campaigns with limit and offset', async () => {
+    mockCampaignService.getCampaigns.mockResolvedValue(mockCampaignsResponse);
+
+    const { result } = renderHook(() => useCampaigns({ limit: 10, offset: 20 }), {
+      wrapper: createWrapper(),
+    });
+
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+
+    expect(mockCampaignService.getCampaigns).toHaveBeenCalledWith(10, 20, undefined);
+    expect(result.current.campaigns).toEqual(mockCampaignsResponse.results);
+    expect(result.current.count).toBe(mockCampaignsResponse.count);
+  });
+
+  it('fetches campaigns with filters', async () => {
+    mockCampaignService.getCampaigns.mockResolvedValue(mockCampaignsResponse);
+
+    const { result } = renderHook(
+      () =>
+        useCampaigns({
+          filters: {
+            metabase_qid: 'Q123',
+            min_start_date: '2024-01-01',
+            max_end_date: '2024-12-31',
+            skills: 'Q1,Q2,Q3',
+            ordering: '-min_start_date',
+          },
+        }),
+      { wrapper: createWrapper() }
+    );
+
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+
+    expect(mockCampaignService.getCampaigns).toHaveBeenCalledWith(undefined, undefined, {
+      metabase_qid: 'Q123',
+      min_start_date: '2024-01-01',
+      max_end_date: '2024-12-31',
+      skills: 'Q1,Q2,Q3',
+      ordering: '-min_start_date',
+    });
+    expect(result.current.campaigns).toEqual(mockCampaignsResponse.results);
+  });
+
+  it('sets error when getCampaigns fails', async () => {
+    mockCampaignService.getCampaigns.mockRejectedValue(new Error('Network error'));
+
+    const { result } = renderHook(() => useCampaigns(), { wrapper: createWrapper() });
+
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+
+    expect(result.current.error).toEqual(new Error('Network error'));
+    expect(result.current.campaigns).toEqual([]);
+    expect(result.current.count).toBe(0);
+  });
+
+  it('refetch triggers a new fetch', async () => {
+    mockCampaignService.getCampaigns.mockResolvedValue(mockCampaignsResponse);
+
+    const { result } = renderHook(() => useCampaigns(), { wrapper: createWrapper() });
+
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+
+    expect(mockCampaignService.getCampaigns).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await result.current.refetch();
+    });
+
+    await waitFor(() => {
+      expect(mockCampaignService.getCampaigns).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it('queryKey includes params for proper caching', async () => {
+    mockCampaignService.getCampaigns.mockResolvedValue(mockCampaignsResponse);
+
+    const { result, rerender } = renderHook(({ params }) => useCampaigns(params), {
+      initialProps: { params: { limit: 5, offset: 0 } },
+      wrapper: createWrapper(),
+    });
+
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+
+    // Change params - should trigger new fetch
+    rerender({ params: { limit: 10, offset: 10 } });
+
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+
+    expect(mockCampaignService.getCampaigns).toHaveBeenCalledWith(5, 0, undefined);
+    expect(mockCampaignService.getCampaigns).toHaveBeenCalledWith(10, 10, undefined);
   });
 });
