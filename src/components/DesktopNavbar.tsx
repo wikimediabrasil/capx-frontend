@@ -84,6 +84,10 @@ export default function DesktopNavbar({ language, setLanguage, session }: Deskto
       to: '/events',
     },
     {
+      title: pageContent['navbar-link-campaigns'],
+      to: '/campaigns',
+    },
+    {
       title: pageContent['mentorship-programs'] || 'Mentorship Programs',
       to: '/mentorship',
       active: true,
@@ -114,6 +118,11 @@ export default function DesktopNavbar({ language, setLanguage, session }: Deskto
     {
       title: pageContent['navbar-link-events'],
       to: '/events',
+      active: true,
+    },
+    {
+      title: pageContent['navbar-link-campaigns'],
+      to: '/campaigns',
       active: true,
     },
   ];

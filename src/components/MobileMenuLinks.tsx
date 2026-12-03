@@ -133,6 +133,11 @@ export default function MobileMenuLinks({ session, handleMenuStatus }: MobileMen
       active: true,
     },
     {
+      title: pageContent['navbar-link-campaigns'],
+      to: '/campaigns',
+      active: true,
+    },
+    {
       title: pageContent['mentorship-programs'] || 'Mentorship Programs',
       to: '/mentorship',
       active: true,
@@ -178,6 +183,11 @@ export default function MobileMenuLinks({ session, handleMenuStatus }: MobileMen
     {
       title: pageContent['navbar-link-events'],
       to: '/events',
+      active: true,
+    },
+    {
+      title: pageContent['navbar-link-campaigns'],
+      to: '/campaigns',
       active: true,
     },
     {
