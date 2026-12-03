@@ -246,6 +246,7 @@
 	"filters-search-by-username": "Kullanıcı adına göre ara",
 	"filters-affiliations": "Bağlı kuruluşlar",
 	"filters-add-affiliation": "Bağlı kuruluş ekle",
+	"searchable-select-no-results": "Sonuç bulunamadı",
 	"feed-toggle-incomplete-profiles": "Eksik profiller",
 	"feed-no-data-message": "Veri bulunamadı",
 	"feed-no-data-description": "Filtreleri ayarlamayı deneyin veya daha sonra tekrar gelin",

@@ -240,6 +240,7 @@
 	"filters-search-by-username": "Buscar por nome de usuario",
 	"filters-affiliations": "Afiliacións",
 	"filters-add-affiliation": "Engadir unha afiliación",
+	"searchable-select-no-results": "Non se atopou ningún resultado",
 	"feed-toggle-incomplete-profiles": "Perfís incompletos",
 	"feed-no-data-message": "Non se atopou ningún dato",
 	"feed-no-data-description": "Intenta axustar os filtros ou volve máis tarde",
@@ -795,5 +796,6 @@
 	"badges-carousel-previous": "Insignia anterior",
 	"badges-carousel-next": "Insignia seguinte",
 	"date-picker-hour": "Hora",
-	"date-picker-minute": "Minuto"
+	"date-picker-minute": "Minuto",
+	"mentorship-form-language": "Resposta en"
 }
