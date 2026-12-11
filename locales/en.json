@@ -765,6 +765,10 @@
   "campaign-detail-languages": "Languages",
   "campaign-detail-skills": "Skills",
   "campaign-detail-view-metabase": "View on Metabase",
+  "campaign-add-to-profile": "Add to profile",
+  "campaign-add-pending": "Adding...",
+  "campaign-remove-from-profile": "Remove from profile",
+  "campaign-remove-pending": "Removing...",
   "campaign-detail-not-found-title": "Campaign not found",
   "campaign-detail-not-found-desc": "The campaign you are looking for does not exist or has been removed."
 }
