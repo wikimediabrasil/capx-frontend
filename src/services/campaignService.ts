@@ -25,6 +25,7 @@ export interface AddCampaignParams {
 
 export interface AuthHeaders {
   Authorization: string;
+  [key: string]: string;
 }
 
 export const campaignService = {
