@@ -9,6 +9,24 @@ export interface CampaignFilters {
   ordering?: string;
 }
 
+export interface UserCampaign extends Campaign {
+  role_wikidata_qid: string;
+}
+
+export interface UserCampaignListResponse {
+  count: number;
+  results: UserCampaign[];
+}
+
+export interface AddCampaignParams {
+  campaign: string;
+  role_wikidata_qid?: string;
+}
+
+export interface AuthHeaders {
+  Authorization: string;
+}
+
 export const campaignService = {
   async getCampaignById(campaignId: string): Promise<Campaign | null> {
     try {
@@ -47,6 +65,51 @@ export const campaignService = {
     } catch (error) {
       console.error('Error fetching campaigns:', error);
       return { count: 0, results: [] };
+    }
+  },
+
+  async getUserCampaigns(
+    role_wikidata_qid?: string,
+    headers?: AuthHeaders
+  ): Promise<UserCampaignListResponse> {
+    const params: Record<string, string> = {};
+    if (role_wikidata_qid) params.role_wikidata_qid = role_wikidata_qid;
+
+    try {
+      const response = await axios.get('/api/my-campaigns/', { params, headers });
+      if (response.data && typeof response.data === 'object' && 'results' in response.data) {
+        return response.data;
+      }
+      return {
+        results: Array.isArray(response.data) ? response.data : [],
+        count: Array.isArray(response.data) ? response.data.length : 0,
+      };
+    } catch (error) {
+      console.error('Error fetching user campaigns:', error);
+      return { count: 0, results: [] };
+    }
+  },
+
+  async addCampaignToProfile(
+    params: AddCampaignParams,
+    headers?: AuthHeaders
+  ): Promise<UserCampaign | null> {
+    try {
+      const response = await axios.post('/api/my-campaigns/', params, { headers });
+      return response.data;
+    } catch (error) {
+      console.error('Error adding campaign to profile:', error);
+      return null;
+    }
+  },
+
+  async removeCampaignFromProfile(metabaseQid: string, headers?: AuthHeaders): Promise<boolean> {
+    try {
+      await axios.delete(`/api/my-campaigns/${metabaseQid}/`, { headers });
+      return true;
+    } catch (error) {
+      console.error('Error removing campaign from profile:', error);
+      return false;
     }
   },
 };

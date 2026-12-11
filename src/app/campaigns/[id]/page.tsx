@@ -30,7 +30,7 @@ export default function CampaignDetailPage() {
         ) : !campaign ? (
           <CampaignCard campaign={{ metabase_qid: metabaseQid || '' }} error={true} />
         ) : (
-          <CampaignCard campaign={campaign} />
+          <CampaignCard campaign={campaign} isDetailPage={true} />
         )}
       </div>
     </section>

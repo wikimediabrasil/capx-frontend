@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { useDarkMode, usePageContent } from '@/stores';
+import { useDarkMode, usePageContent, useSession } from '@/stores';
 import { formatCampaignDateString } from '@/lib/utils/dateLocale';
 import { useLanguage } from '@/stores';
 import {
@@ -10,6 +10,11 @@ import {
   useMetabaseEntityLabelsBatch,
   useWikidataEntityLabelsBatch,
 } from '@/hooks/useMetabaseEntity';
+import {
+  useUserCampaigns,
+  useAddCampaignToProfile,
+  useRemoveCampaignFromProfile,
+} from '@/hooks/useCampaign';
 import BarCodeIcon from '@/public/static/images/barcode.svg';
 import BarCodeLightIcon from '@/public/static/images/barcode_white.svg';
 import MetabaseIcon from '@/public/static/images/metabase_black.svg';
@@ -27,9 +32,15 @@ interface CampaignCardProps {
   };
   isLoading?: boolean;
   error?: boolean;
+  isDetailPage?: boolean;
 }
 
-export default function CampaignCard({ campaign, isLoading, error }: CampaignCardProps) {
+export default function CampaignCard({
+  campaign,
+  isLoading,
+  error,
+  isDetailPage,
+}: CampaignCardProps) {
   const darkMode = useDarkMode();
   const pageContent = usePageContent();
   const language = useLanguage();
@@ -70,6 +81,27 @@ export default function CampaignCard({ campaign, isLoading, error }: CampaignCar
   // Get label for a Wikidata QID (skill)
   const getWikidataLabel = (qid: string) => {
     return wikidataLabels[qid]?.label || qid;
+  };
+
+  // User campaigns hooks for add/remove functionality
+  const session = useSession();
+  const { userCampaigns } = useUserCampaigns();
+  const isCampaignInProfile = userCampaigns.some(c => c.metabase_qid === campaign.metabase_qid);
+
+  const addCampaignMutation = useAddCampaignToProfile();
+  const removeCampaignMutation = useRemoveCampaignFromProfile();
+
+  const handleAddCampaign = () => {
+    if (!session?.user?.token) return;
+    // Default role: participant (Q56512863)
+    addCampaignMutation.mutate({
+      campaign: campaign.metabase_qid,
+      role_wikidata_qid: 'Q56512863',
+    });
+  };
+
+  const handleRemoveCampaign = () => {
+    removeCampaignMutation.mutate(campaign.metabase_qid);
   };
 
   if (isLoading || isLoadingMetabase) {
@@ -259,7 +291,41 @@ export default function CampaignCard({ campaign, isLoading, error }: CampaignCar
             >
               {label('campaign-detail-view-metabase', 'View on Metabase')}
             </a>
-            {campaign.metabase_qid && (
+            {session?.user?.token && campaign.metabase_qid && (
+              <>
+                {!isCampaignInProfile && (
+                  <button
+                    onClick={handleAddCampaign}
+                    disabled={addCampaignMutation.isPending}
+                    className="flex justify-center items-center gap-2 px-4 py-3 rounded-[8px] bg-capx-primary-green hover:bg-capx-secondary-purple text-white font-Montserrat font-extrabold text-md transition-colors flex-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {addCampaignMutation.isPending
+                      ? label('campaign-add-pending', 'Adding...')
+                      : label('campaign-add-to-profile', 'Add to profile')}
+                  </button>
+                )}
+                {isCampaignInProfile && (
+                  <button
+                    onClick={handleRemoveCampaign}
+                    disabled={removeCampaignMutation.isPending}
+                    className="flex justify-center items-center gap-2 px-4 py-3 rounded-[8px] bg-capx-primary-red hover:bg-capx-secondary-red text-white font-Montserrat font-extrabold text-md transition-colors flex-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {removeCampaignMutation.isPending
+                      ? label('campaign-remove-pending', 'Removing...')
+                      : label('campaign-remove-from-profile', 'Remove from profile')}
+                  </button>
+                )}
+              </>
+            )}
+            {!isDetailPage && campaign.metabase_qid && !session?.user?.token && (
+              <button
+                onClick={handleDetailsClick}
+                className="flex justify-center items-center gap-2 px-4 py-3 rounded-[8px] bg-capx-dark-bg hover:bg-capx-secondary-purple text-white hover:text-capx-dark-bg font-Montserrat font-extrabold text-md transition-colors flex-1"
+              >
+                {label('campaign-detail-view-details', 'Details')}
+              </button>
+            )}
+            {!isDetailPage && campaign.metabase_qid && session?.user?.token && (
               <button
                 onClick={handleDetailsClick}
                 className="flex justify-center items-center gap-2 px-4 py-3 rounded-[8px] bg-capx-dark-bg hover:bg-capx-secondary-purple text-white hover:text-capx-dark-bg font-Montserrat font-extrabold text-md transition-colors flex-1"
