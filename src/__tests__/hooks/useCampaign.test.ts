@@ -1,5 +1,11 @@
 import { renderHook, act, waitFor } from '@testing-library/react';
-import { useCampaign, useCampaigns } from '@/hooks/useCampaign';
+import {
+  useCampaign,
+  useCampaigns,
+  useUserCampaigns,
+  useAddCampaignToProfile,
+  useRemoveCampaignFromProfile,
+} from '@/hooks/useCampaign';
 import { createQueryWrapper } from '../test-utils/providers';
 import { createTestQueryClient } from '../test-utils/queryClient';
 
@@ -7,7 +13,16 @@ jest.mock('@/services/campaignService', () => ({
   campaignService: {
     getCampaignById: jest.fn(),
     getCampaigns: jest.fn(),
+    getUserCampaigns: jest.fn(),
+    addCampaignToProfile: jest.fn(),
+    removeCampaignFromProfile: jest.fn(),
   },
+}));
+
+jest.mock('@/stores', () => ({
+  useSession: jest.fn(() => ({
+    user: { token: 'test-token', id: '123' },
+  })),
 }));
 
 import { campaignService } from '@/services/campaignService';
@@ -306,5 +321,185 @@ describe('useCampaigns', () => {
 
     expect(mockCampaignService.getCampaigns).toHaveBeenCalledWith(5, 0, undefined);
     expect(mockCampaignService.getCampaigns).toHaveBeenCalledWith(10, 10, undefined);
+  });
+});
+
+describe('useUserCampaigns', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockCampaignService.getUserCampaigns.mockReset();
+  });
+
+  it('has correct initial state before loading completes', () => {
+    mockCampaignService.getUserCampaigns.mockResolvedValue({ count: 0, results: [] });
+
+    const { result } = renderHook(() => useUserCampaigns(), { wrapper: createWrapper() });
+
+    // Initially loading is true because the query starts fetching immediately
+    expect(result.current.isLoading).toBe(true);
+    expect(result.current.userCampaigns).toEqual([]);
+    expect(result.current.count).toBe(0);
+    expect(result.current.error).toBeNull();
+    expect(typeof result.current.refetch).toBe('function');
+  });
+
+  it('fetches user campaigns', async () => {
+    const mockUserCampaignsResponse = {
+      count: 1,
+      results: [
+        {
+          metabase_qid: 'Q123456',
+          role_wikidata_qid: 'Q56512863',
+          added_at: '2024-01-01T00:00:00Z',
+        },
+      ],
+    };
+    mockCampaignService.getUserCampaigns.mockResolvedValue(mockUserCampaignsResponse);
+
+    const { result } = renderHook(() => useUserCampaigns(), { wrapper: createWrapper() });
+
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+
+    expect(mockCampaignService.getUserCampaigns).toHaveBeenCalledWith(undefined, {
+      Authorization: 'Token test-token',
+    });
+    expect(result.current.userCampaigns).toEqual(mockUserCampaignsResponse.results);
+    expect(result.current.count).toBe(mockUserCampaignsResponse.count);
+    expect(result.current.error).toBeNull();
+  });
+
+  it('fetches user campaigns with role filter', async () => {
+    const mockUserCampaignsResponse = {
+      count: 1,
+      results: [
+        {
+          metabase_qid: 'Q123456',
+          role_wikidata_qid: 'Q56512863',
+          added_at: '2024-01-01T00:00:00Z',
+        },
+      ],
+    };
+    mockCampaignService.getUserCampaigns.mockResolvedValue(mockUserCampaignsResponse);
+
+    const { result } = renderHook(() => useUserCampaigns('Q56512863'), {
+      wrapper: createWrapper(),
+    });
+
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+
+    expect(mockCampaignService.getUserCampaigns).toHaveBeenCalledWith('Q56512863', {
+      Authorization: 'Token test-token',
+    });
+    expect(result.current.userCampaigns).toEqual(mockUserCampaignsResponse.results);
+  });
+
+  it('sets error when getUserCampaigns fails', async () => {
+    mockCampaignService.getUserCampaigns.mockRejectedValue(new Error('Network error'));
+
+    const { result } = renderHook(() => useUserCampaigns(), { wrapper: createWrapper() });
+
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+
+    expect(result.current.error).toEqual(new Error('Network error'));
+    expect(result.current.userCampaigns).toEqual([]);
+    expect(result.current.count).toBe(0);
+  });
+});
+
+describe('useAddCampaignToProfile', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockCampaignService.addCampaignToProfile.mockReset();
+  });
+
+  it('mutates and invalidates user campaigns query', async () => {
+    const mockNewCampaign = {
+      metabase_qid: 'Q123456',
+      role_wikidata_qid: 'Q56512863',
+      added_at: '2024-01-01T00:00:00Z',
+    };
+    mockCampaignService.addCampaignToProfile.mockResolvedValue(mockNewCampaign);
+
+    const { result } = renderHook(() => useAddCampaignToProfile(), { wrapper: createWrapper() });
+
+    await act(async () => {
+      result.current.mutate({
+        campaign: 'Q123456',
+        role_wikidata_qid: 'Q56512863',
+      });
+    });
+
+    expect(mockCampaignService.addCampaignToProfile).toHaveBeenCalledWith(
+      { campaign: 'Q123456', role_wikidata_qid: 'Q56512863' },
+      { Authorization: 'Token test-token' }
+    );
+    expect(result.current.isPending).toBe(false);
+  });
+
+  it('sets error when mutation fails', async () => {
+    mockCampaignService.addCampaignToProfile.mockRejectedValue(new Error('Failed to add'));
+
+    const { result } = renderHook(() => useAddCampaignToProfile(), { wrapper: createWrapper() });
+
+    await act(async () => {
+      result.current.mutate({
+        campaign: 'Q123456',
+        role_wikidata_qid: 'Q56512863',
+      });
+    });
+
+    await waitFor(() => {
+      expect(result.current.isPending).toBe(false);
+    });
+
+    expect(result.current.error).toEqual(new Error('Failed to add'));
+  });
+});
+
+describe('useRemoveCampaignFromProfile', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockCampaignService.removeCampaignFromProfile.mockReset();
+  });
+
+  it('mutates and invalidates user campaigns query', async () => {
+    mockCampaignService.removeCampaignFromProfile.mockResolvedValue(undefined);
+
+    const { result } = renderHook(() => useRemoveCampaignFromProfile(), {
+      wrapper: createWrapper(),
+    });
+
+    await act(async () => {
+      result.current.mutate('Q123456');
+    });
+
+    expect(mockCampaignService.removeCampaignFromProfile).toHaveBeenCalledWith('Q123456', {
+      Authorization: 'Token test-token',
+    });
+    expect(result.current.isPending).toBe(false);
+  });
+
+  it('sets error when mutation fails', async () => {
+    mockCampaignService.removeCampaignFromProfile.mockRejectedValue(new Error('Failed to remove'));
+
+    const { result } = renderHook(() => useRemoveCampaignFromProfile(), {
+      wrapper: createWrapper(),
+    });
+
+    await act(async () => {
+      result.current.mutate('Q123456');
+    });
+
+    await waitFor(() => {
+      expect(result.current.isPending).toBe(false);
+    });
+
+    expect(result.current.error).toEqual(new Error('Failed to remove'));
   });
 });

@@ -16,6 +16,21 @@ jest.mock('next/navigation', () => ({
 
 jest.mock('@/hooks/useCampaign', () => ({
   useCampaign: jest.fn(),
+  useUserCampaigns: jest.fn(() => ({
+    userCampaigns: [],
+    count: 0,
+    isLoading: false,
+    error: null,
+    refetch: jest.fn(),
+  })),
+  useAddCampaignToProfile: jest.fn(() => ({
+    mutate: jest.fn(),
+    isPending: false,
+  })),
+  useRemoveCampaignFromProfile: jest.fn(() => ({
+    mutate: jest.fn(),
+    isPending: false,
+  })),
 }));
 
 jest.mock('@/hooks/useMetabaseEntity', () => ({
