@@ -1,7 +1,8 @@
 {
 	"@metadata": {
 		"authors": [
-			"EmeseToth"
+			"EmeseToth",
+			"Koko1998"
 		]
 	},
 	"empty-field": "Ezt a mezőt még nem töltötted ki",
@@ -240,6 +241,7 @@
 	"filters-search-by-username": "Keresés felhasználónév alapján",
 	"filters-affiliations": "Kapcsolatok",
 	"filters-add-affiliation": "Kapcsolat hozzáadása",
+	"searchable-select-no-results": "Nincs találat",
 	"feed-toggle-incomplete-profiles": "Hiányos profilok",
 	"feed-no-data-message": "Nem található adat",
 	"feed-no-data-description": "Próbáld meg módosítani a szűrőket, vagy gyere vissza később",
@@ -752,5 +754,11 @@
 	"suggest-capacity-submitting": "Küldés…",
 	"suggest-capacity-success": "A képesség javaslata sikeresen elküldve!",
 	"suggest-capacity-title-label": "Cím",
-	"suggest-capacity-title-placeholder": "pl. adatvizualizáció"
+	"suggest-capacity-title-placeholder": "pl. adatvizualizáció",
+	"auth-error-title": "Hitelesítési hiba",
+	"auth-error-return-home": "Vissza a kezdőlapra",
+	"not-found-back-to-home": "Vissza a kezdőlapra",
+	"error-boundary-title": "Valami elromlott",
+	"error-show-details": "Hiba részleteinek megjelenítése",
+	"date-picker-hour": "Óra"
 }
