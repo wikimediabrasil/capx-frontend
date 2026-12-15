@@ -180,8 +180,8 @@ describe('CampaignDetailPage (integration)', () => {
       expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Test Campaign');
     });
 
-    // CampaignCard has the background class
-    const card = container.querySelector('[class*="bg-capx-dark-bg"]');
+    // CampaignCard uses the same dark background as Wikimedia project cards
+    const card = container.querySelector('[class~="bg-capx-dark-bg"]');
     expect(card).toBeInTheDocument();
   });
 
@@ -241,5 +241,22 @@ describe('CampaignDetailPage (integration)', () => {
     });
 
     expect(mockUseCampaign).toHaveBeenCalledWith('Q99999');
+  });
+
+  it('does not render the Details button on the detail page', async () => {
+    mockUseCampaign.mockReturnValue({
+      campaign: mockCampaign,
+      isLoading: false,
+      error: null,
+      refetch: jest.fn(),
+    });
+
+    render(<CampaignDetailPage />, { wrapper: createWrapper() });
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Test Campaign');
+    });
+
+    expect(screen.queryByRole('button', { name: 'Details' })).toBeNull();
   });
 });

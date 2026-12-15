@@ -24,6 +24,7 @@ interface CampaignCardProps {
   campaign: {
     metabase_qid: string;
     org_qids?: string[];
+    location_qids?: string[];
     language_qids?: string[];
     skill_wikidata_qids?: string[];
     min_start_date?: string | null;
@@ -53,8 +54,12 @@ export default function CampaignCard({
     isLoading: isLoadingMetabase,
   } = useMetabaseEntityLabels(campaign.metabase_qid, language);
 
-  // Fetch labels for org_qids and language_qids from Metabase (batched)
-  const metabaseQids = [...(campaign.org_qids || []), ...(campaign.language_qids || [])];
+  // Fetch labels for org_qids, location_qids and language_qids from Metabase (batched)
+  const metabaseQids = [
+    ...(campaign.org_qids || []),
+    ...(campaign.location_qids || []),
+    ...(campaign.language_qids || []),
+  ];
   const { labels: metabaseLabels } = useMetabaseEntityLabelsBatch(metabaseQids, language);
 
   // Fetch labels for skill_wikidata_qids from Wikidata (batched)
@@ -150,7 +155,9 @@ export default function CampaignCard({
               href={`https://metabase.wikibase.cloud/wiki/Item:${campaign.metabase_qid}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="font-Montserrat text-sm hover:underline underline-offset-2 font-mono text-capx-secondary-purple"
+              className={`font-Montserrat text-sm hover:underline underline-offset-2 font-mono ${
+                darkMode ? 'text-white' : 'text-capx-secondary-purple'
+              }`}
             >
               <span className="flex items-center gap-1">
                 <Image
@@ -190,6 +197,39 @@ export default function CampaignCard({
               </p>
               <div className="flex flex-row flex-wrap gap-2">
                 {campaign.org_qids.map((qid, _index) => (
+                  <a
+                    key={qid}
+                    href={`https://metabase.wikibase.cloud/wiki/Item:${qid}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-Montserrat text-sm px-2 py-1 rounded-[8px] w-fit whitespace-nowrap transition-opacity hover:opacity-80 flex items-center gap-1"
+                    style={{
+                      backgroundColor: darkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.05)',
+                      color: darkMode ? 'rgba(255,255,255,0.8)' : 'rgba(0,0,0,0.7)',
+                    }}
+                  >
+                    <Image
+                      src={darkMode ? MetabaseLightIcon : MetabaseIcon}
+                      alt="Metabase"
+                      width={14}
+                      height={14}
+                      className="inline"
+                    />
+                    {getMetabaseLabel(qid)}
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Locations */}
+          {campaign.location_qids && campaign.location_qids.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <p className="font-Montserrat text-sm font-extrabold">
+                {label('campaign-detail-locations', 'Locations')}
+              </p>
+              <div className="flex flex-row flex-wrap gap-2">
+                {campaign.location_qids.map(qid => (
                   <a
                     key={qid}
                     href={`https://metabase.wikibase.cloud/wiki/Item:${qid}`}
@@ -282,22 +322,27 @@ export default function CampaignCard({
           )}
 
           {/* Action buttons */}
-          <div className="flex flex-row gap-2 mt-4 pt-4 border-t">
-            <a
-              href={`https://metabase.wikibase.cloud/wiki/Item:${campaign.metabase_qid}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex justify-center items-center gap-2 px-4 py-3 rounded-[8px] bg-capx-secondary-purple hover:bg-capx-primary-green text-white hover:text-capx-dark-bg font-Montserrat font-extrabold text-md transition-colors flex-1"
-            >
-              {label('campaign-detail-view-metabase', 'View on Metabase')}
-            </a>
+          <div className="flex flex-row gap-2 mt-4">
+            {/* Details: only on the list page, always first */}
+            {!isDetailPage && campaign.metabase_qid && (
+              <button
+                onClick={handleDetailsClick}
+                className={`flex justify-center items-center gap-2 px-4 py-3 rounded-[8px] font-Montserrat font-extrabold text-md transition-colors flex-1 ${
+                  darkMode
+                    ? 'bg-capx-primary-blue hover:bg-capx-dark-link text-white hover:text-capx-dark-bg'
+                    : 'bg-capx-dark-bg hover:bg-capx-secondary-purple text-white hover:text-capx-dark-bg'
+                }`}
+              >
+                {label('campaign-detail-view-details', 'Details')}
+              </button>
+            )}
             {session?.user?.token && campaign.metabase_qid && (
               <>
                 {!isCampaignInProfile && (
                   <button
                     onClick={handleAddCampaign}
                     disabled={addCampaignMutation.isPending}
-                    className="flex justify-center items-center gap-2 px-4 py-3 rounded-[8px] bg-capx-primary-green hover:bg-capx-secondary-purple text-white font-Montserrat font-extrabold text-md transition-colors flex-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="flex justify-center items-center gap-2 px-4 py-3 rounded-[8px] bg-capx-primary-green hover:bg-capx-secondary-purple text-capx-dark-bg hover:text-white font-Montserrat font-extrabold text-md transition-colors flex-1 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {addCampaignMutation.isPending
                       ? label('campaign-add-pending', 'Adding...')
@@ -316,22 +361,6 @@ export default function CampaignCard({
                   </button>
                 )}
               </>
-            )}
-            {!isDetailPage && campaign.metabase_qid && !session?.user?.token && (
-              <button
-                onClick={handleDetailsClick}
-                className="flex justify-center items-center gap-2 px-4 py-3 rounded-[8px] bg-capx-dark-bg hover:bg-capx-secondary-purple text-white hover:text-capx-dark-bg font-Montserrat font-extrabold text-md transition-colors flex-1"
-              >
-                {label('campaign-detail-view-details', 'Details')}
-              </button>
-            )}
-            {!isDetailPage && campaign.metabase_qid && session?.user?.token && (
-              <button
-                onClick={handleDetailsClick}
-                className="flex justify-center items-center gap-2 px-4 py-3 rounded-[8px] bg-capx-dark-bg hover:bg-capx-secondary-purple text-white hover:text-capx-dark-bg font-Montserrat font-extrabold text-md transition-colors flex-1"
-              >
-                {label('campaign-detail-view-details', 'Details')}
-              </button>
             )}
           </div>
         </div>

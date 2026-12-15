@@ -14,6 +14,7 @@ jest.mock('@/stores', () => {
       'campaigns-empty': 'No campaigns found',
       'campaign-detail-no-date': 'No date available',
       'campaign-detail-organizations': 'Organizations',
+      'campaign-detail-locations': 'Locations',
       'campaign-detail-languages': 'Languages',
       'campaign-detail-skills': 'Skills',
       'campaign-detail-view-metabase': 'View on Metabase',
@@ -73,6 +74,7 @@ jest.mock('@/hooks/useMetabaseEntity', () => ({
     labels: {
       Q1: { label: 'Test Org', description: '' },
       Q2: { label: 'Test Language', description: '' },
+      Q5: { label: 'Test Location', description: '' },
     },
     isLoading: false,
     error: null,
@@ -101,7 +103,7 @@ const mockCampaigns = [
     min_start_date: '2024-01-15',
     max_end_date: '2024-12-31',
     org_qids: ['Q1'],
-    location_qids: [],
+    location_qids: ['Q5'],
     language_qids: ['Q2'],
     skill_wikidata_qids: ['Q3'],
     created_at: '2024-01-01T00:00:00Z',
@@ -260,8 +262,8 @@ describe('CampaignsListPage (integration)', () => {
       expect(headings).toHaveLength(2);
     });
 
-    // CampaignCard has the background class
-    const cards = container.querySelectorAll('[class*="bg-capx-dark-bg"]');
+    // CampaignCard uses the same dark background as Wikimedia project cards
+    const cards = container.querySelectorAll('[class~="bg-capx-dark-bg"]');
     expect(cards.length).toBeGreaterThan(0);
   });
 
@@ -356,7 +358,39 @@ describe('CampaignsListPage (integration)', () => {
     // First campaign has org_qids, language_qids, skill_wikidata_qids
     // Second campaign has only skill_wikidata_qids
     expect(screen.getAllByText('Organizations')).toHaveLength(1);
+    expect(screen.getAllByText('Locations')).toHaveLength(1);
+    expect(screen.getAllByText('Test Location')).toHaveLength(1);
     expect(screen.getAllByText('Languages')).toHaveLength(1);
     expect(screen.getAllByText('Skills')).toHaveLength(2);
+  });
+
+  it('shows a Details button first and no "View on Metabase" button', async () => {
+    mockUseCampaigns.mockReturnValue({
+      campaigns: mockCampaigns,
+      count: 2,
+      isLoading: false,
+      error: null,
+      refetch: jest.fn(),
+    });
+
+    render(<CampaignsListPage />, { wrapper: createWrapper() });
+
+    await waitFor(() => {
+      const headings = screen.getAllByRole('heading', { level: 2 });
+      expect(headings).toHaveLength(2);
+    });
+
+    // One Details button per card
+    const detailsButtons = screen.getAllByRole('button', { name: 'Details' });
+    expect(detailsButtons).toHaveLength(2);
+
+    // Details is the first action button in each card
+    const firstCard = detailsButtons[0].closest('.flex.flex-row.gap-2');
+    expect(firstCard?.querySelector('button, a')).toBe(detailsButtons[0]);
+
+    // The Metabase QID link remains, but the button was removed
+    expect(screen.queryByRole('button', { name: 'View on Metabase' })).toBeNull();
+    expect(screen.queryByRole('link', { name: /View on Metabase/ })).toBeNull();
+    expect(screen.getAllByRole('link', { name: /Q123456/ }).length).toBeGreaterThan(0);
   });
 });

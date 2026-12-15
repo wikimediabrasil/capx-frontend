@@ -34,7 +34,7 @@ export function CampaignSummaryCard({
 
   const bgClass = isCarousel
     ? darkMode
-      ? 'bg-capx-dark-box-bg'
+      ? 'bg-capx-dark-bg'
       : 'bg-[#F6F6F6]'
     : darkMode
       ? 'bg-capx-dark-bg'
